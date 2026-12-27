@@ -143,23 +143,97 @@ test('pink and stinky cargo, jam, emergency launch and both recycling exceptions
   }
 });
 
-test('a heavy ram steals only airborne bags and Titan knocks loose a half unit', () => {
-  const {race:r,driver:a}=bay(4);
-  const rival=r.cars.find(o=>o.id===2);
-  Object.assign(rival,{s:a.s,x:5.7,nitro:1});
-  r.enter(rival,0);
-  r.jobs.push(...[false,true].map(air=>({a:rival,p:0,air,progress:air?.8:.32,kind:'pink',trip:rival.trip})));
-  a.v=21;
-  r.contact(a,rival);
-  close(a.nitro,1);
-  close(rival.nitro,.5);
-  assert.equal(rival.pit,-1);
-  assert.ok(rival.x<3.2);
-  assert.ok(r.jobs.every(j=>!j.air));
-  assert.equal(r.props.filter(b=>b.kind==='bag' && b.charge===.5).length,1);
-  r.residents(dt);
-  assert.equal(r.jobs.length,0);
-  close(a.nitro,1);
+// Braking or maintaining a safe gap is fine. A collision impulse, lost
+// nitro, spilled scraps or crash feedback would all count as a ram.
+function safeContact(state,a,b) {
+  const {race:r,log}=state;
+  const before=r.props.length,events=log.length,charge=[a.nitro,b.nitro];
+  r.contact(a,b);
+  for (const truck of [a,b]) {
+    for (const key of ['stun','spin','bump','spring','vx']) {
+      assert.equal(truck[key],0,truck.name+' received '+key);
+    }
+  }
+  assert.deepEqual([a.nitro,b.nitro],charge);
+  assert.equal(r.props.length,before);
+  assert.equal(r.events.hit,0);
+  assert.ok(!log.slice(events).some(e=>e.name==='crash'||e.name==='bonus'));
+}
+
+test('pit service keeps its place and incoming bags against a boosted Titan', () => {
+  for (const [p,s] of track.pits.entries()) {
+    const state=make(4),{race:r,driver:a}=state;
+    const rival=r.cars.find(o=>o.id===2);
+    Object.assign(rival,{s,x:5.65,nitro:1});
+    r.enter(rival,p);
+    r.jobs.push({a:rival,p,air:true,progress:.995,kind:'pink',trip:rival.trip});
+    Object.assign(a,{s:s-2,x:5.65,v:39,boost:1});
+    safeContact(state,a,rival);
+    assert.equal(rival.pit,p);
+    assert.equal(r.getPit(rival),p);
+    assert.equal(rival.v,0);
+    assert.equal(r.jobs.length,1);
+    r.residents(dt);
+    assert.equal(r.jobs.length,0);
+    close(rival.nitro,2);
+    close(a.nitro,1);
+  }
+});
+
+test('the protected lane includes both ends, even before service and across laps', () => {
+  assert.equal(track.pitHalf,34);
+  for (const [p,s] of track.pits.entries()) {
+    for (const edge of [-1,1]) {
+      const state=make(0),{race:r,driver:a}=state;
+      const titan=r.cars.find(o=>o.id===4);
+      // The Titan is alongside but still outside the painted lane.
+      Object.assign(a,{s:s+track.length+edge*(track.pitHalf-.1),x:3.4,v:13});
+      Object.assign(titan,{s:a.s-track.length,x:2.1,v:36,boost:2});
+      assert.equal(a.pit,-1);
+      assert.equal(r.getPit(a),p);
+      assert.equal(r.getPit(titan),-1);
+      safeContact(state,a,titan);
+      assert.equal(r.getPit(a),p);
+    }
+  }
+});
+
+test('equal classes cannot knock out a peer, including the Recycler and Hauler trailer', () => {
+  for (const [id,peer] of [[0,1],[2,3],[4,5],[6,2],[6,3]]) {
+    for (const swap of [false,true]) {
+      const state=make(id),{race:r,driver:a}=state;
+      const b=r.cars.find(o=>o.id===peer);
+      const [fast,slow]=swap?[b,a]:[a,b];
+      const whip=fast.id===5;
+      // Straddle the lap seam. Only the extended trailer reaches the Titan.
+      Object.assign(fast,{s:track.length+1,x:0,v:40,boost:1,cart:whip?1:0});
+      Object.assign(slow,{s:-1,x:whip?-3.6:-1.8,v:8});
+      safeContact(state,a,b);
+      assert.ok(Math.abs(slow.x)<4,'peer was shoved out of its lane');
+    }
+  }
+});
+
+test('rear contact cannot launch or sidestep a stopped truck of the same class', () => {
+  const state=make(3),{race:r,driver:a}=state;
+  const b=r.cars.find(o=>o.id===2);
+  Object.assign(a,{s:60,x:0,v:32});
+  Object.assign(b,{s:a.s+(a.l+b.l)*.44,x:0,v:0});
+  safeContact(state,a,b);
+  assert.equal(b.v,0);
+  assert.equal(b.x,0);
+});
+
+test('on the open road the Titan still knocks a half unit loose from lighter classes', () => {
+  for (const id of [0,2]) {
+    const {race:r,driver:a}=make(4),rival=r.cars.find(o=>o.id===id);
+    Object.assign(a,{s:track.length+1,x:0,v:32});
+    Object.assign(rival,{s:-1,x:1.7,v:8,nitro:1});
+    r.contact(a,rival);
+    assert.ok(rival.stun>0);
+    close(rival.nitro,.5);
+    assert.equal(r.props.filter(b=>b.kind==='bag' && b.charge===.5).length,1);
+  }
 });
 
 test('Scraps drops slicks, Sweeper removes both hazards, Recycler drafts only behind nearby trucks', () => {
@@ -224,7 +298,7 @@ test('aerosol forces an exit even while service brake is held', () => {
   r.collect(a,'can');
   tickPit(r,a,1.35,{brake:true});
   assert.equal(a.pit,-1);
-  assert.ok(a.s>track.pits[0]+19);
+  assert.ok(a.s>track.pits[0]+track.pitHalf);
   assert.ok(a.v>20);
   assert.equal(a.nitro,0);
 });
@@ -264,4 +338,22 @@ test('shortcut distance wraps safely on every lap, heavy traffic pays a squeeze 
     assert.equal(r.events.short,1);
   }
   assert.ok(speeds[2]<Math.min(speeds[0],speeds[1]));
+});
+
+test('a reversing or sideswiping peer cannot move a stationary truck', () => {
+  for(const [id,other] of [[0,1],[3,2],[5,4]]) {
+    const state=make(id), {race:r,driver:a}=state, b=r.cars.find(o=>o.id===other);
+    Object.assign(b,{x:0,s:67,v:0});
+    Object.assign(a,{x:0,s:b.s+(a.l+b.l)/2,v:-6});
+    safeContact(state,a,b);
+    assert.equal(b.s,67);
+    assert.equal(b.x,0);
+    assert.equal(a.v,0);
+    Object.assign(a,{s:b.s,x:-(a.w+b.w)/2+.1,vx:6,v:25});
+    safeContact(state,a,b);
+    assert.equal(b.s,67);
+    assert.equal(b.x,0);
+    assert.equal(b.v,0);
+    assert.equal(a.vx,0);
+  }
 });

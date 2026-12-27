@@ -198,3 +198,37 @@ test('portrait guide, touch controls and pit action labels',()=>{
   u.click('pause'); u.click('lang'); u.click('resume'); u.tick();
   u.labels(en); u.shows(/PIT STOP/,/CRANK/,/BOOST/);
 });
+
+function queuedDriver(phone) {
+  const u=boot(new Map(),phone);
+  u.click('start'); u.tick(80);
+  const r=u.game.race, a=r.me, leader=r.cars[1], curb=r.road.pits[0];
+  Object.assign(leader,{s:curb+r.road.pitGap,x:r.road.pitX,v:0,vx:0,nitro:0,aiPit:0,intent:1});
+  Object.assign(a,{s:curb,x:r.road.pitX,v:0,vx:0,nitro:1});
+  u.tick(2);
+  u.shows(/排隊中・第 2 輛/,/左轉＋油門即可離隊/);
+  assert.match(u.nodes.status.textContent,/排隊中・第 2 輛/);
+  return u;
+}
+
+test('the pit queue shows position and exit controls until it is your turn',()=>{
+  const u=queuedDriver(true), a=u.game.race.me;
+  assert.ok(u.keys.left && u.keys.gas && !u.keys.horn && !u.keys.boost);
+  u.tap('Space'); u.tap('KeyE');
+  assert.deepEqual([a.crank,a.boost,a.nitro],[0,0,1]);
+  u.tap('KeyL'); u.labels(en);
+  u.shows(/QUEUE POSITION 2/,/STEER LEFT \+ GAS TO LEAVE/);
+  assert.ok(!u.keys.horn && !u.keys.boost);
+  for(let i=0;i<120 && a.waiting;i++)u.tick();
+  u.shows(/REFILLING NITRO/,/CRANK/,/BOOST/);
+  assert.match(u.nodes.status.textContent,/REFILLING NITRO/);
+  assert.ok(u.keys.horn && u.keys.boost);
+  u.tap('Space'); assert.ok(a.crank>0);
+});
+
+test('the displayed shortcut leaves the queue without consuming nitro',()=>{
+  const u=queuedDriver(false), a=u.game.race.me;
+  u.press('KeyA'); u.press('KeyW'); u.tick(12);
+  assert.deepEqual([a.pit,a.waiting,a.nitro],[-1,0,1]);
+  assert.ok(a.x<3.2);
+});

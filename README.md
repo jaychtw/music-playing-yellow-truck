@@ -4,6 +4,8 @@
 
 選好車輛和音樂，按 Enter 開始比賽。按 W 加速、A 和 D 轉向、S 煞車。靠右停在黃色補給區，接住居民丟來的垃圾袋就能補充氮氣。按空白鍵擴音、E 噴射、Shift 甩尾、Esc 暫停。完成一場比賽就能解鎖白色資源回收車。
 
+三座補給站各有六個車位。靠右煞車後，車輛會自動排隊往前移動，居民依序替每輛車補充氮氣。等候時可按住左轉和油門離隊。補給站內所有車輛都不會互撞，回到賽道後，同級車也不能互相撞開。
+
 **Music Playing Yellow Trucks** is a three-lap arcade racer for one driver and five computer rivals. The Dusk Circuit runs through a fictional Taiwanese neighborhood. Take a narrow shortcut or follow the main road. The three marked stops on the right are where you refill nitro.
 
 ## Play
@@ -17,19 +19,22 @@ Open `index.html` with its `src` and `vendor` directories intact, or use the sin
 | Garage | Left and right select a truck. Up and down change the melody. Drag the truck to inspect it. Press Enter to race or H for help. |
 | Accelerate | W or Up |
 | Steer | A and D or Left and Right |
-| Slow down and collect | S or Down. Keep braking in a marked box. Hold outside the box to reverse. |
+| Slow down and collect | S or Down. Brake in the yellow lane to join the queue. Hold away from the queue to reverse. |
+| Leave the queue early | Steer left and accelerate together. |
 | Drift | Hold Shift while steering. |
 | Boost | Tap E or right-click. Spend another bar during the boost or immediately afterward to increase tempo. |
-| Crank the PA | Tap Space while collecting for a temporary 35% speed-up. Rivals can target you. |
+| Crank the PA | Tap Space during your turn to make residents run 35% faster. |
 | Pause | P or Escape |
 | Sound and mirror | M toggles sound. R toggles the rearview mirror. |
 
-The desktop game also has touch controls. At a stop, the drift control becomes the crank button. The pause menu offers a reduced resolution and reflection setting. Essential menus can be reached with Tab. When system reduced motion is on, camera shake, speed lines and idle showroom rotation are suppressed.
+The desktop game also has touch controls. During your refill, the drift control becomes the crank button. Boost and Crank are hidden while you wait. The pause menu offers a reduced resolution and reflection setting. Essential menus can be reached with Tab. When system reduced motion is on, camera shake, speed lines and idle showroom rotation are suppressed.
 
 ## Race tactics
 
 The arcade steering follows the road's heading. You control lateral movement, drift, braking and throttle. Corners carry you wide, especially with a heavy load. Enter the right-hand lane at the first fork to take the alley. Small trucks fit best. Heavy trucks slow and scrape. Speed through the yellow pit outline and residents will stay inside. Stop or slow below 10 km/h to collect. The Alley Hopper can collect at 26 km/h.
 
+- Each 68-metre pit lane has six marked spaces. Brake on the right behind the last truck. Your position appears on screen and the truck moves forward automatically. Residents serve one truck at a time. When the driver ahead pulls away or fills up, your turn begins.
+- All trucks are protected in the pit. Out on the circuit, trucks in the same class can slow each other down but cannot shove or spin each other. Ramming and trailer strikes still work across classes.
 - The Power of Elise provides instant acceleration. Maiden’s Prayer has a brief wind-up and a longer surge. Every truck can use either speaker rig.
 - Three ordinary bags add a bar. You keep partial fills. Giant pink bags add one whole bar. A green bag adds half a bar and arms a stink cloud.
 - Fans jam most trucks for 0.8 seconds. Aerosols force a launch. Some recycling trucks can use these items safely.
@@ -43,10 +48,8 @@ The source uses plain scripts. The models, streets, paint, electrical signs, cha
 Use a recent Node.js version to run the checks or create a single-file distribution.
 
 ```sh
-node --test tests/rules.cjs
 node pack.cjs
-node tests/flow.cjs
-node tests/locale.cjs
+node --test tests/*.cjs
 ```
 
 The packer inlines the scripts, fonts and license notices into `Music-Playing-Yellow-Trucks.html`. To choose the output path, supply it as the first argument. The game can also be served as static files from a subdirectory.

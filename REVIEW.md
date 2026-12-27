@@ -1,15 +1,27 @@
-# Review build • 2026-12-27
+# 暴走垃圾車 · Queue and contact update
 
-The build targets desktop browsers with WebGL. The one-file edition includes Three.js, the Latin and Traditional Chinese typefaces, sound generation, all seven trucks and the full circuit. It does not use online resources. The local source is prepared against the README-only GitHub starting point `e178469f3c70849a58f352a1a9e57e0c5cd46b0d`.
+This review build includes the offline game, the seven trucks, both languages and the three pit stops. The public release remains unchanged during review.
 
-| Area | Result and scope |
+## What changed
+
+- Each pit now has six spaces in a 68-metre lane. Residents serve one driver at a time in arrival order, even when the trucks are on different laps. If a driver fills up and stays parked, the next driver starts receiving bags and can pull out to the left.
+- The queue advances automatically. The HUD announces queue position in Traditional Chinese or English. Steer left and accelerate to leave early. Boost and Crank become available when your turn starts.
+- The pit protects every class from rams, spins, trailer strikes and stolen deliveries. Equal-class trucks yield on the road without knocking each other aside. Different classes still have their original ramming abilities outside the pit.
+
+## Verification
+
+Run `node pack.cjs` and then `node --test tests/*.cjs` from the source directory. The tests exercise the fixed-step simulation directly and the bundled page with a simulated browser interface.
+
+| Area | Checks |
 |---|---|
-| Race rules | 13 automated checks passed. These cover all seven drivers, all AI opponents, service timing, interrupted refills, all five special events, fuel limits and chains, hazard clearing, ramming, trailer recovery and shortcut exits. |
-| Packaged flow | A Node harness exercised garage selection, both keyboard and pointer input, pause, restart, finish, saved unlock, results and touch input. The harness substitutes a minimal DOM and skips actual WebGL and Web Audio. |
-| Language | Four automated checks cover the zh-TW default, stored preferences, invalid language fallback, English switching, portrait controls, active pit notifications and finish results. The language preference uses a separate key from race progress. |
-| Graphics | Inspected offscreen Three.js renders of the seven trucks, garage, racing, boost, shortcut, curb service, UI and Recycler arrival. The two accompanying previews are staged scenes rendered using the game code. |
-| Audio | Checked synthesized samples and state changes for both PA tunes. Check playback on the target system as part of browser review. |
-| Accessibility | Keyboard action handling, visible focus styles, accessible labels, muted mode, bilingual HUD and reduced-motion support are included. Screen reader and physical-device testing remain open. |
-| Browser | Local browser launch and local-file navigation were unavailable in the build environment. Live WebGL performance, browser audio and responsiveness on a physical touchscreen remain unverified. |
+| Queue | Six trucks at all three stops, mixed laps, simultaneous queues, a late side entry, a backed-up entrance, a parked leader and trailer clearance on exit. |
+| Contact | Same-class contact from the side, behind and in reverse, the Recycler, the Hauler’s extended trailer, protected curb arrivals and cross-class ramming on the open road. |
+| Game flow | Three-lap races, rival finishes, saved unlocks, partial refills, special cargo, shortcuts, garage, restart and results. |
+| Interface | Keyboard, pointer and touch inputs, zh-TW and English, queue announcements, disabled actions while waiting, promotion and early exit. |
+| Graphics | Inspected staged offscreen Three.js renders with all six trucks lined up. |
 
-For a hands-on review, use the default 繁體中文 or press L for English. Start with the Classic and The Power of Elise. Use a boost after the starting line. Steer toward the right at the fork. Look for the first yellow P on the map and brake into the box, then press Space. As you pull away, release the accelerator briefly if Granny appears. Finish a run, let the late arrival pass, and open the garage again.
+The simulated browser checks omit WebGL and Web Audio. Live browser performance, physical touchscreens and screen-reader output have not been checked for this revision.
+
+## Quick play check
+
+Press L if you prefer English. Start a race, follow a rival into a yellow pit and hold the brake on the right. Check that the position indicator changes to the refill meter when the truck ahead leaves or fills up. Press Space to speed up collection. On a later visit, steer left and accelerate while waiting to leave without using a charge.
